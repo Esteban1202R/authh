@@ -5,6 +5,7 @@ import com.ecommerce.catalogo.domain.model.gateway.CarritoGateway;
 import com.ecommerce.catalogo.infraestructure.mapper.MapperCarrito;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 @RequiredArgsConstructor
@@ -31,5 +32,11 @@ public class CarritoDataGatewayImpl implements CarritoGateway {
         return repository.findById(idCarrito)
                 .map(mapperCarrito::toCarrito)
                 .orElse(new Carrito());
+    }
+
+    @Override
+    @Transactional
+    public boolean cambiarEstado(Long idCarrito, String estadoActual, String estadoNuevo) {
+        return repository.cambiarEstado(idCarrito, estadoActual, estadoNuevo) == 1;
     }
 }

@@ -76,8 +76,10 @@ public class ProductoController {
         try{
             productoUseCase.eliminarPorIdProducto(id);
             return ResponseEntity.ok().body("Producto eliminado exitosamente");
-        } catch (Exception error){
-            return ResponseEntity.notFound().build();
+        } catch (ValidacionNegocioException reglaDeNegocio){
+            return new ResponseEntity<>(reglaDeNegocio.getMessage(), HttpStatus.OK);
+        } catch (NoEncontradoException noExiste){
+            return new ResponseEntity<>(noExiste.getMessage(), HttpStatus.NOT_FOUND);
         }
     }
 }

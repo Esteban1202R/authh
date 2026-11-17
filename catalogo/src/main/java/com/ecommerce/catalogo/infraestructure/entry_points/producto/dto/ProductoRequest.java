@@ -4,6 +4,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 // lo que entra por el json al crear o actualizar un producto
 @Data
 @NoArgsConstructor
@@ -13,7 +15,7 @@ public class ProductoRequest {
     private Long id;
     private String nombre;
     private String descripcion;
-    private Double precio;
+    private BigDecimal precio;
     private Integer stock;
     private String imagenUrl;
 }

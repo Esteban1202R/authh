@@ -1,5 +1,6 @@
 package com.ecommerce.catalogo.infraestructure.driver_adapters.external_repository;
 
+import com.ecommerce.catalogo.domain.exception.NoEncontradoException;
 import com.ecommerce.catalogo.domain.exception.ValidacionNegocioException;
 import com.ecommerce.catalogo.domain.model.Usuario;
 import com.ecommerce.catalogo.domain.model.gateway.UsuarioGateway;
@@ -10,6 +11,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
+
+import java.math.BigDecimal;
 
 // llama a las apis de auth
 @Component
@@ -39,11 +42,20 @@ public class UsuarioGatewayImpl implements UsuarioGateway {
     }
 
     @Override
-    public void descontarSaldo(Long idUsuario, Double monto) {
+    public void descontarSaldo(Long idUsuario, BigDecimal monto) {
+        cambiarSaldo("descontar", idUsuario, monto);
+    }
+
+    @Override
+    public void recargarSaldo(Long idUsuario, BigDecimal monto) {
+        cambiarSaldo("recargar", idUsuario, monto);
+    }
+
+    private void cambiarSaldo(String operacion, Long idUsuario, BigDecimal monto) {
         try {
             // auth responde 200 igual, si rechaza manda texto y no json
             ResponseEntity<String> respuesta = restTemplate.exchange(
-                    authUrl + "/saldo/descontar/" + idUsuario + "/" + monto,
+                    authUrl + "/saldo/" + operacion + "/" + idUsuario + "/" + monto.toPlainString(),
                     HttpMethod.PUT, null, String.class);
 
             String cuerpo = respuesta.getBody();
@@ -53,10 +65,12 @@ public class UsuarioGatewayImpl implements UsuarioGateway {
             }
         } catch (ValidacionNegocioException reglaDeNegocio) {
             throw reglaDeNegocio;
+        } catch (HttpClientErrorException.NotFound noEncontrado) {
+            throw new NoEncontradoException("El usuario no existe");
         } catch (HttpClientErrorException error) {
-            throw new RuntimeException("No se pudo descontar el saldo: " + error.getResponseBodyAsString());
+            throw new RuntimeException("No se pudo " + operacion + " el saldo: " + error.getResponseBodyAsString());
         } catch (Exception error) {
-            throw new RuntimeException("Error al descontar el saldo en autenticacion", error);
+            throw new RuntimeException("Error al " + operacion + " el saldo en autenticacion", error);
         }
     }
 }

@@ -5,6 +5,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 @AllArgsConstructor
 @NoArgsConstructor
 @Data
@@ -28,8 +30,9 @@ public class ItemCarritoData {
     @Column(nullable = false)
     private Integer cantidad;
 
-    @Column(nullable = false)
-    private Double precioUnitario;
+    @Column(nullable = false, precision = 15, scale = 2)
+    private BigDecimal precioUnitario;
 
-    private Double subtotal;
+    @Column(precision = 15, scale = 2)
+    private BigDecimal subtotal;
 }

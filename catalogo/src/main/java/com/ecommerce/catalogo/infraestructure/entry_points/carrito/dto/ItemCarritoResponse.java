@@ -4,6 +4,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 // cada linea del carrito como sale al cliente
 @Data
 @NoArgsConstructor
@@ -14,6 +16,6 @@ public class ItemCarritoResponse {
     private Long idProducto;
     private String nombreProducto;
     private Integer cantidad;
-    private Double precioUnitario;
-    private Double subtotal;
+    private BigDecimal precioUnitario;
+    private BigDecimal subtotal;
 }

@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,6 +18,6 @@ public class Carrito {
     private Long id;
     private Long idUsuario;
     private String estado;
-    private Double total;
+    private BigDecimal total;
     private List<ItemCarrito> items = new ArrayList<>();
 }

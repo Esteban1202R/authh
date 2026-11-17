@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "E-commerce - Catalogo y Carrito",
-    "description": "Microservicio Catalogo (8081) y las APIs de saldo de Auth (8080).\n\nOrden sugerido: 1) crear productos, 2) recargar saldo, 3) crear carrito, 4) agregar productos, 5) comprar.",
+    "description": "Auth (8080), Catalogo (8081) y Notificacion (8082).\n\nOrden sugerido: 0) registrar usuario, 1) recargar saldo, 2) crear productos, 3) crear carrito, agregar productos y comprar, 4) notificaciones.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -34,9 +34,176 @@
       "key": "cantidad",
       "value": "2",
       "type": "string"
+    },
+    {
+      "key": "notificacionUrl",
+      "value": "http://localhost:8082/api/ecommerce/notificacion",
+      "type": "string"
+    },
+    {
+      "key": "telefono",
+      "value": "3001234567",
+      "type": "string"
+    },
+    {
+      "key": "correo",
+      "value": "tu_correo@gmail.com"
     }
   ],
   "item": [
+    {
+      "name": "0. Usuario (Auth)",
+      "item": [
+        {
+          "name": "Registrar usuario",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{authUrl}}/save",
+              "host": [
+                "{{authUrl}}/save"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Comprador\",\n  \"correo\": \"{{correo}}\",\n  \"clave\": \"clave1234\",\n  \"edad\": 25,\n  \"numerodecelular\": \"{{telefono}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Consultar usuario",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{authUrl}}/{{idUsuario}}",
+              "host": [
+                "{{authUrl}}/{{idUsuario}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Actualizar usuario (sin clave)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{authUrl}}/update",
+              "host": [
+                "{{authUrl}}/update"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{idUsuario}},\n  \"nombre\": \"Comprador Editado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{authUrl}}/login",
+              "host": [
+                "{{authUrl}}/login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correo}}\",\n  \"clave\": \"clave1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Registrar sin edad (rechazo)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{authUrl}}/save",
+              "host": [
+                "{{authUrl}}/save"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Sin edad\",\n  \"correo\": \"sinedad@t.co\",\n  \"clave\": \"clave1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Correo repetido (rechazo)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{authUrl}}/save",
+              "host": [
+                "{{authUrl}}/save"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Repetido\",\n  \"correo\": \"{{correo}}\",\n  \"clave\": \"clave1234\",\n  \"edad\": 30\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
     {
       "name": "1. Saldo (Auth)",
       "item": [
@@ -500,6 +667,115 @@
               ]
             },
             "description": "Catalogo le pregunta a Auth por el usuario 999. Debe responder 409: El usuario no existe."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Notificacion",
+      "item": [
+        {
+          "name": "Enviar SMS",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"Prueba\",\n  \"telefono\": \"{{telefono}}\",\n  \"mensaje\": \"Hola desde el E-commerce\",\n  \"canal\": \"SMS\"\n}"
+            },
+            "url": {
+              "raw": "{{notificacionUrl}}/enviar",
+              "host": [
+                "{{notificacionUrl}}"
+              ],
+              "path": [
+                "enviar"
+              ]
+            },
+            "description": "Envia un SMS con Twilio. Con la cuenta de prueba solo llega a tu celular verificado. Responde estado ACEPTADA_POR_PROVEEDOR y el idProveedor (sid de Twilio)."
+          }
+        },
+        {
+          "name": "Enviar correo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"Prueba\",\n  \"email\": \"{{correo}}\",\n  \"mensaje\": \"Hola desde el E-commerce\",\n  \"canal\": \"EMAIL\"\n}"
+            },
+            "url": {
+              "raw": "{{notificacionUrl}}/enviar",
+              "host": [
+                "{{notificacionUrl}}"
+              ],
+              "path": [
+                "enviar"
+              ]
+            },
+            "description": "Envia un SMS con Twilio. Con la cuenta de prueba solo llega a tu celular verificado. Responde estado ACEPTADA_POR_PROVEEDOR y el idProveedor (sid de Twilio)."
+          }
+        },
+        {
+          "name": "Mensaje vacio (rechazo)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"telefono\": \"{{telefono}}\",\n  \"mensaje\": \"\",\n  \"canal\": \"SMS\"\n}"
+            },
+            "url": {
+              "raw": "{{notificacionUrl}}/enviar",
+              "host": [
+                "{{notificacionUrl}}"
+              ],
+              "path": [
+                "enviar"
+              ]
+            },
+            "description": "Debe responder 200: El mensaje es obligatorio."
+          }
+        },
+        {
+          "name": "Canal invalido (rechazo)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"telefono\": \"{{telefono}}\",\n  \"mensaje\": \"Hola\",\n  \"canal\": \"FAX\"\n}"
+            },
+            "url": {
+              "raw": "{{notificacionUrl}}/enviar",
+              "host": [
+                "{{notificacionUrl}}"
+              ],
+              "path": [
+                "enviar"
+              ]
+            },
+            "description": "EMAIL todavia no esta implementado. Debe responder 200: Canal de notificacion invalido."
           }
         }
       ]

@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -25,7 +26,8 @@ public class CarritoData {
     @Column(nullable = false)
     private String estado;
 
-    private Double total;
+    @Column(precision = 15, scale = 2)
+    private BigDecimal total;
 
     // los items se guardan y se borran con el carrito
     @OneToMany(mappedBy = "carrito", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)

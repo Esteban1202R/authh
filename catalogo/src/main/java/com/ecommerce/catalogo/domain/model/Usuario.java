@@ -5,6 +5,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
+
 // datos del usuario que trae auth
 @NoArgsConstructor
 @AllArgsConstructor
@@ -15,5 +17,6 @@ public class Usuario {
     private Long id;
     private String nombre;
     private String correo;
-    private Double saldo;
+    private String numerodecelular;
+    private BigDecimal saldo;
 }

@@ -5,6 +5,9 @@ import com.ecommerce.authh.domain.model.gateway.UsuarioGateway;
 import com.ecommerce.authh.infraestructure.mapper.MapperUsuario;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
 
 @Repository
 @RequiredArgsConstructor
@@ -50,8 +53,15 @@ public class UsuarioDataGatewayImpl implements UsuarioGateway {
                 .orElse(new Usuario());
     }
 
+    @Override
+    @Transactional
+    public boolean descontarSaldo(Long idUsuario, BigDecimal monto) {
+        return repository.descontarSaldo(idUsuario, monto) == 1;
+    }
 
-
-
-
+    @Override
+    @Transactional
+    public void recargarSaldo(Long idUsuario, BigDecimal monto) {
+        repository.recargarSaldo(idUsuario, monto);
+    }
 }

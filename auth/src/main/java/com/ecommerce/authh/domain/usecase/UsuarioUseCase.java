@@ -4,9 +4,11 @@ import com.ecommerce.authh.domain.exception.NoEncontradoException;
 import com.ecommerce.authh.domain.exception.ValidacionNegocioException;
 import com.ecommerce.authh.domain.model.Usuario;
 import com.ecommerce.authh.domain.model.gateway.EncrypterGateway;
+import com.ecommerce.authh.domain.model.gateway.NotificacionGateway;
 import com.ecommerce.authh.domain.model.gateway.UsuarioGateway;
 import lombok.RequiredArgsConstructor;
 
+import java.math.BigDecimal;
 import java.util.Optional;
 
 @RequiredArgsConstructor
@@ -18,32 +20,42 @@ import java.util.Optional;
 
 public class UsuarioUseCase {
 
+    // todo usuario nuevo es cliente, el rol no lo decide quien se registra
+    private static final String ROL_POR_DEFECTO = "USER";
+
     private final UsuarioGateway usuarioGateway;
     private final EncrypterGateway encrypterGateway;
+    private final NotificacionGateway notificacionGateway;
 
     public Usuario guardarUsuario(Usuario usuario) {
 
-        if (usuario.getCorreo() == null || usuario.getClave() == null){
+        if (usuario.getCorreo() == null || usuario.getClave() == null || usuario.getEdad() == null){
 
             throw new ValidacionNegocioException("Hay campos vacios");
         }
 
-        if(usuario.getEdad() < 18){
-            throw new ValidacionNegocioException("Menor de edad");
-        }
-
-
+        validarEdad(usuario.getEdad());
         validarFormatoCorreo(usuario.getCorreo());
         validarClave(usuario.getClave());
         validarNombre(usuario.getNombre());
 
+        usuario.setCorreo(usuario.getCorreo().trim());
+        validarCorreoLibre(usuario.getCorreo(), null);
+
         String claveEncriptada = encrypterGateway.encrypt(usuario.getClave());
         usuario.setClave(claveEncriptada);
 
+        usuario.setRol(ROL_POR_DEFECTO);
+
         // saldo en 0
-        usuario.setSaldo(0.0);
+        usuario.setSaldo(BigDecimal.ZERO);
 
         Usuario usuarioGuardado = usuarioGateway.guardarUsuario(usuario);
+
+        notificacionGateway.notificar("Registro Usuario", usuarioGuardado.getNumerodecelular(),
+                usuarioGuardado.getCorreo(),
+                "Hola " + usuarioGuardado.getNombre() + ", tu registro en el E-commerce fue exitoso");
+
         return usuarioGuardado;
 
     }
@@ -62,22 +74,49 @@ public class UsuarioUseCase {
         usuarioGateway.eliminarPorUsuario(idUsuario);
     }
 
+    // lo que no venga en la peticion se deja como estaba
     public Usuario actualizaUsuario(Usuario usuario) {
+        if (usuario.getId() == null) {
+            throw new NoEncontradoException("El usuario no existe");
+        }
+
         Usuario usuarioExistente = usuarioGateway.buscarPorIdUsuario(usuario.getId());
 
         if (usuarioExistente.getId() == null) {
             throw new NoEncontradoException("El usuario no existe");
         }
 
-        String claveEncriptada = encrypterGateway.encrypt(usuario.getClave());
-        usuario.setClave(claveEncriptada);
+        if (usuario.getNombre() != null) {
+            validarNombre(usuario.getNombre());
+            usuarioExistente.setNombre(usuario.getNombre());
+        }
 
-        usuario.setSaldo(usuarioExistente.getSaldo());
+        if (usuario.getCorreo() != null) {
+            validarFormatoCorreo(usuario.getCorreo());
+            validarCorreoLibre(usuario.getCorreo().trim(), usuarioExistente.getId());
+            usuarioExistente.setCorreo(usuario.getCorreo().trim());
+        }
 
-        return usuarioGateway.ActualizarUsuario(usuario);
+        if (usuario.getEdad() != null) {
+            validarEdad(usuario.getEdad());
+            usuarioExistente.setEdad(usuario.getEdad());
+        }
+
+        if (usuario.getNumerodecelular() != null) {
+            usuarioExistente.setNumerodecelular(usuario.getNumerodecelular());
+        }
+
+        // si no mandan clave se conserva la que ya estaba encriptada
+        if (usuario.getClave() != null && !usuario.getClave().isBlank()) {
+            validarClave(usuario.getClave());
+            usuarioExistente.setClave(encrypterGateway.encrypt(usuario.getClave()));
+        }
+
+        // el rol y el saldo no se cambian por el CRUD
+        return usuarioGateway.ActualizarUsuario(usuarioExistente);
     }
 
-    public Double consultarSaldo(Long idUsuario) {
+    public BigDecimal consultarSaldo(Long idUsuario) {
         Usuario usuario = usuarioGateway.buscarPorIdUsuario(idUsuario);
 
         if (usuario.getId() == null) {
@@ -87,36 +126,40 @@ public class UsuarioUseCase {
         return usuario.getSaldo();
     }
 
-    public Usuario recargarSaldo(Long idUsuario, Double monto) {
-        Usuario usuario = buscarUsuarioParaSaldo(idUsuario, monto);
+    public Usuario recargarSaldo(Long idUsuario, BigDecimal monto) {
+        buscarUsuarioParaSaldo(idUsuario, monto);
 
-        usuario.setSaldo(usuario.getSaldo() + monto);
+        usuarioGateway.recargarSaldo(idUsuario, monto);
 
-        return usuarioGateway.ActualizarUsuario(usuario);
+        return usuarioGateway.buscarPorIdUsuario(idUsuario);
     }
 
-    public Usuario descontarSaldo(Long idUsuario, Double monto) {
-        Usuario usuario = buscarUsuarioParaSaldo(idUsuario, monto);
+    // el descuento se hace en una sola sentencia en la base: si dos compras llegan
+    // al mismo tiempo, la segunda no puede dejar el saldo negativo
+    public Usuario descontarSaldo(Long idUsuario, BigDecimal monto) {
+        buscarUsuarioParaSaldo(idUsuario, monto);
 
-        if (usuario.getSaldo() < monto) {
+        if (!usuarioGateway.descontarSaldo(idUsuario, monto)) {
             throw new ValidacionNegocioException("Saldo insuficiente");
         }
 
-        usuario.setSaldo(usuario.getSaldo() - monto);
-
-        return usuarioGateway.ActualizarUsuario(usuario);
+        return usuarioGateway.buscarPorIdUsuario(idUsuario);
     }
 
 
-    private Usuario buscarUsuarioParaSaldo(Long idUsuario, Double monto) {
+    private Usuario buscarUsuarioParaSaldo(Long idUsuario, BigDecimal monto) {
         Usuario usuario = usuarioGateway.buscarPorIdUsuario(idUsuario);
 
         if (usuario.getId() == null) {
             throw new NoEncontradoException("El usuario no existe");
         }
 
-        if (monto == null || monto <= 0) {
+        if (monto == null || monto.compareTo(BigDecimal.ZERO) <= 0) {
             throw new ValidacionNegocioException("El monto debe ser mayor que cero");
+        }
+
+        if (monto.stripTrailingZeros().scale() > 2) {
+            throw new ValidacionNegocioException("El monto no puede tener mas de dos decimales");
         }
 
         return usuario;
@@ -130,6 +173,21 @@ public class UsuarioUseCase {
         }
 
         return "Usuario logueado exitosamente";
+    }
+
+    private void validarEdad(Integer edad) {
+        if (edad < 18) {
+            throw new ValidacionNegocioException("Menor de edad");
+        }
+    }
+
+    // el correo es unico; idPropio sirve para que al actualizar no choque consigo mismo
+    private void validarCorreoLibre(String correo, Long idPropio) {
+        Usuario otro = usuarioGateway.buscarPorCorreo(correo);
+
+        if (otro.getId() != null && !otro.getId().equals(idPropio)) {
+            throw new ValidacionNegocioException("El correo ya esta registrado");
+        }
     }
 
     private void validarFormatoCorreo(String correo) {

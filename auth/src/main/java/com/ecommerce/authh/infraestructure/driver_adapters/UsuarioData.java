@@ -5,6 +5,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 @AllArgsConstructor
 @NoArgsConstructor
 @Data
@@ -23,7 +25,8 @@ public class UsuarioData {
     private String rol;
     private String numerodecelular;
     private Integer edad;
-    @Column(nullable = false)
-    private Double saldo;
+    // numeric(15,2): el dinero no se guarda en double para no perder centavos
+    @Column(nullable = false, precision = 15, scale = 2)
+    private BigDecimal saldo;
 
 }

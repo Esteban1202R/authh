@@ -5,6 +5,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
+
 @NoArgsConstructor
 @AllArgsConstructor
 @Getter
@@ -19,6 +21,6 @@ public class Usuario {
     private String rol;
     private String numerodecelular;
     private Integer edad;
-    private Double saldo;
+    private BigDecimal saldo;
 
     }

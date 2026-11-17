@@ -7,22 +7,25 @@ import com.ecommerce.catalogo.domain.model.ItemCarrito;
 import com.ecommerce.catalogo.domain.model.Producto;
 import com.ecommerce.catalogo.domain.model.Usuario;
 import com.ecommerce.catalogo.domain.model.gateway.CarritoGateway;
+import com.ecommerce.catalogo.domain.model.gateway.NotificacionGateway;
 import com.ecommerce.catalogo.domain.model.gateway.ProductoGateway;
 import com.ecommerce.catalogo.domain.model.gateway.UsuarioGateway;
 import lombok.RequiredArgsConstructor;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.List;
 
 @RequiredArgsConstructor
 public class CarritoUseCase {
 
     private static final String ACTIVO = "ACTIVO";
+    private static final String PROCESANDO = "PROCESANDO";
     private static final String COMPRADO = "COMPRADO";
 
     private final CarritoGateway carritoGateway;
     private final ProductoGateway productoGateway;
     private final UsuarioGateway usuarioGateway;
+    private final NotificacionGateway notificacionGateway;
 
     // solo un carrito activo por usuario
     public Carrito crearCarrito(Long idUsuario) {
@@ -41,7 +44,7 @@ public class CarritoUseCase {
         Carrito carrito = new Carrito();
         carrito.setIdUsuario(idUsuario);
         carrito.setEstado(ACTIVO);
-        carrito.setTotal(0.0);
+        carrito.setTotal(BigDecimal.ZERO);
         carrito.setItems(new ArrayList<>());
 
         return carritoGateway.guardarCarrito(carrito);
@@ -76,14 +79,12 @@ public class CarritoUseCase {
 
         if (itemExistente != null) {
             itemExistente.setCantidad(cantidadFinal);
-            itemExistente.setSubtotal(producto.getPrecio() * cantidadFinal);
+            actualizarPrecio(itemExistente, producto);
         } else {
             ItemCarrito item = new ItemCarrito();
             item.setIdProducto(producto.getId());
-            item.setNombreProducto(producto.getNombre());
             item.setCantidad(cantidad);
-            item.setPrecioUnitario(producto.getPrecio());
-            item.setSubtotal(producto.getPrecio() * cantidad);
+            actualizarPrecio(item, producto);
             carrito.getItems().add(item);
         }
 
@@ -105,8 +106,7 @@ public class CarritoUseCase {
         }
 
         item.setCantidad(cantidad);
-        item.setPrecioUnitario(producto.getPrecio());
-        item.setSubtotal(producto.getPrecio() * cantidad);
+        actualizarPrecio(item, producto);
 
         calcularTotal(carrito);
         return carritoGateway.guardarCarrito(carrito);
@@ -127,7 +127,8 @@ public class CarritoUseCase {
         return carritoGateway.guardarCarrito(carrito);
     }
 
-    // valido todo antes de tocar saldo o stock
+    // valido todo antes de tocar saldo o stock. Si algo falla despues de cobrar,
+    // se deshace lo que ya se hizo para no dejar los dos servicios descuadrados
     public Carrito comprar(Long idUsuario) {
         Carrito carrito = consultarCarrito(idUsuario);
 
@@ -141,35 +142,58 @@ public class CarritoUseCase {
             throw new NoEncontradoException("El usuario no existe");
         }
 
-        // reviso todo el stock primero
-        List<Producto> productos = new ArrayList<>();
-
+        // se cobra con el precio de hoy, no con el que tenia cuando se agrego
         for (ItemCarrito item : carrito.getItems()) {
             Producto producto = buscarProductoExistente(item.getIdProducto());
             validarStockDisponible(producto, item.getCantidad());
-            productos.add(producto);
+            actualizarPrecio(item, producto);
         }
 
         calcularTotal(carrito);
 
-        if (usuario.getSaldo() == null || usuario.getSaldo() < carrito.getTotal()) {
+        if (usuario.getSaldo() == null || usuario.getSaldo().compareTo(carrito.getTotal()) < 0) {
             throw new ValidacionNegocioException("Saldo insuficiente");
         }
 
-        // el saldo lo descuenta auth
-        usuarioGateway.descontarSaldo(idUsuario, carrito.getTotal());
-
-        // ya cobrado, bajo el stock
-        for (int i = 0; i < carrito.getItems().size(); i++) {
-            ItemCarrito item = carrito.getItems().get(i);
-            Producto producto = productos.get(i);
-
-            producto.setStock(producto.getStock() - item.getCantidad());
-            productoGateway.actualizarProducto(producto);
+        // bloqueo el carrito: si llega otra compra del mismo carrito no se cobra dos veces
+        if (!carritoGateway.cambiarEstado(carrito.getId(), ACTIVO, PROCESANDO)) {
+            throw new ValidacionNegocioException("La compra de este carrito ya se esta procesando");
         }
 
-        carrito.setEstado(COMPRADO);
-        return carritoGateway.guardarCarrito(carrito);
+        // 1. stock: todo o nada, en una sola transaccion local
+        try {
+            productoGateway.descontarStock(carrito.getItems());
+        } catch (RuntimeException error) {
+            carritoGateway.cambiarEstado(carrito.getId(), PROCESANDO, ACTIVO);
+            throw error;
+        }
+
+        // 2. saldo: lo descuenta auth. Si falla, devuelvo el stock
+        try {
+            usuarioGateway.descontarSaldo(idUsuario, carrito.getTotal());
+        } catch (RuntimeException error) {
+            productoGateway.devolverStock(carrito.getItems());
+            carritoGateway.cambiarEstado(carrito.getId(), PROCESANDO, ACTIVO);
+            throw error;
+        }
+
+        // 3. confirmo. Si no se puede guardar, devuelvo el dinero y el stock
+        Carrito carritoComprado;
+        try {
+            carrito.setEstado(COMPRADO);
+            carritoComprado = carritoGateway.guardarCarrito(carrito);
+        } catch (RuntimeException error) {
+            usuarioGateway.recargarSaldo(idUsuario, carrito.getTotal());
+            productoGateway.devolverStock(carrito.getItems());
+            carritoGateway.cambiarEstado(carrito.getId(), PROCESANDO, ACTIVO);
+            throw error;
+        }
+
+        notificacionGateway.notificar("Compra Realizada", usuario.getNumerodecelular(), usuario.getCorreo(),
+                "Hola " + usuario.getNombre() + ", tu compra por $" + String.format("%,.0f", carritoComprado.getTotal())
+                        + " fue realizada con exito");
+
+        return carritoComprado;
     }
 
     private Producto buscarProductoExistente(Long idProducto) {
@@ -203,12 +227,19 @@ public class CarritoUseCase {
         }
     }
 
+    // precio, nombre y subtotal siempre salen del producto, no del cliente
+    private void actualizarPrecio(ItemCarrito item, Producto producto) {
+        item.setNombreProducto(producto.getNombre());
+        item.setPrecioUnitario(producto.getPrecio());
+        item.setSubtotal(producto.getPrecio().multiply(BigDecimal.valueOf(item.getCantidad())));
+    }
+
     // el total se calcula aca, no llega del cliente
     private void calcularTotal(Carrito carrito) {
-        double total = 0.0;
+        BigDecimal total = BigDecimal.ZERO;
 
         for (ItemCarrito item : carrito.getItems()) {
-            total = total + item.getSubtotal();
+            total = total.add(item.getSubtotal());
         }
 
         carrito.setTotal(total);

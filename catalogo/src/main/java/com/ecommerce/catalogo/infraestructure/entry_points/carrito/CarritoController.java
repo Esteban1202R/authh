@@ -35,8 +35,8 @@ public class CarritoController {
         try{
             Carrito carrito = carritoUseCase.consultarCarrito(idUsuario);
             return new ResponseEntity<>(mapperCarrito.toResponse(carrito), HttpStatus.OK);
-        } catch (Exception error){
-            return new ResponseEntity<>(error.getMessage(), HttpStatus.NOT_FOUND);
+        } catch (NoEncontradoException noExiste){
+            return new ResponseEntity<>(noExiste.getMessage(), HttpStatus.NOT_FOUND);
         }
     }
 

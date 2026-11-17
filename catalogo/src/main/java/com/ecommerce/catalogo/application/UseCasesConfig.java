@@ -1,6 +1,7 @@
 package com.ecommerce.catalogo.application;
 
 import com.ecommerce.catalogo.domain.model.gateway.CarritoGateway;
+import com.ecommerce.catalogo.domain.model.gateway.NotificacionGateway;
 import com.ecommerce.catalogo.domain.model.gateway.ProductoGateway;
 import com.ecommerce.catalogo.domain.model.gateway.UsuarioGateway;
 import com.ecommerce.catalogo.domain.usecase.CarritoUseCase;
@@ -19,7 +20,8 @@ public class UseCasesConfig {
     @Bean
     public CarritoUseCase carritoUseCase(CarritoGateway carritoGateway,
                                          ProductoGateway productoGateway,
-                                         UsuarioGateway usuarioGateway) {
-        return new CarritoUseCase(carritoGateway, productoGateway, usuarioGateway);
+                                         UsuarioGateway usuarioGateway,
+                                         NotificacionGateway notificacionGateway) {
+        return new CarritoUseCase(carritoGateway, productoGateway, usuarioGateway, notificacionGateway);
     }
 }

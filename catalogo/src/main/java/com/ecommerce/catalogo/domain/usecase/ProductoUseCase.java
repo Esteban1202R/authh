@@ -6,6 +6,7 @@ import com.ecommerce.catalogo.domain.exception.ValidacionNegocioException;
 import com.ecommerce.catalogo.domain.model.gateway.ProductoGateway;
 import lombok.RequiredArgsConstructor;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @RequiredArgsConstructor
@@ -44,6 +45,11 @@ public class ProductoUseCase {
             throw new NoEncontradoException("El producto no existe");
         }
 
+        // los carritos guardan el id del producto, borrarlo dejaria compras sin su producto
+        if (productoGateway.estaEnAlgunCarrito(idProducto)) {
+            throw new ValidacionNegocioException("No se puede eliminar el producto porque esta en carritos o compras registradas");
+        }
+
         productoGateway.eliminarPorIdProducto(idProducto);
     }
 
@@ -54,8 +60,12 @@ public class ProductoUseCase {
             throw new ValidacionNegocioException("El nombre del producto es obligatorio");
         }
 
-        if (producto.getPrecio() == null || producto.getPrecio() <= 0) {
+        if (producto.getPrecio() == null || producto.getPrecio().compareTo(BigDecimal.ZERO) <= 0) {
             throw new ValidacionNegocioException("El precio debe ser mayor que cero");
+        }
+
+        if (producto.getPrecio().stripTrailingZeros().scale() > 2) {
+            throw new ValidacionNegocioException("El precio no puede tener mas de dos decimales");
         }
 
         if (producto.getStock() == null || producto.getStock() < 0) {

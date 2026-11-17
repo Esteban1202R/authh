@@ -4,6 +4,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 // lo que sale, sin la clave
 @Data
 @NoArgsConstructor
@@ -16,5 +18,5 @@ public class UsuarioResponse {
     private String rol;
     private String numerodecelular;
     private Integer edad;
-    private Double saldo;
+    private BigDecimal saldo;
 }
