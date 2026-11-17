@@ -5,27 +5,28 @@ import com.ecommerce.notificacion.domain.model.Notificacion;
 import com.ecommerce.notificacion.domain.model.ResultadoNotificacion;
 import com.ecommerce.notificacion.domain.model.gateway.EmailGateway;
 import com.ecommerce.notificacion.domain.model.gateway.SmsGateway;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+@ExtendWith(MockitoExtension.class)
 class NotificacionUseCaseTest {
 
+    @Mock
     private SmsGateway smsGateway;
-    private EmailGateway emailGateway;
-    private NotificacionUseCase useCase;
 
-    @BeforeEach
-    void setUp() {
-        smsGateway = mock(SmsGateway.class);
-        emailGateway = mock(EmailGateway.class);
-        useCase = new NotificacionUseCase(smsGateway, emailGateway);
-    }
+    @Mock
+    private EmailGateway emailGateway;
+
+    @InjectMocks
+    private NotificacionUseCase useCase;
 
     @Test
     void smsAgregaIndicativoDeColombia() {

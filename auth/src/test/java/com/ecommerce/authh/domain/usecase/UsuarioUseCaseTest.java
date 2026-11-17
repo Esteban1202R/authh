@@ -8,6 +8,10 @@ import com.ecommerce.authh.domain.model.gateway.NotificacionGateway;
 import com.ecommerce.authh.domain.model.gateway.UsuarioGateway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 
@@ -16,28 +20,32 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+@ExtendWith(MockitoExtension.class)
 class UsuarioUseCaseTest {
 
+    @Mock
     private UsuarioGateway usuarioGateway;
+
+    @Mock
     private EncrypterGateway encrypterGateway;
+
+    @Mock
     private NotificacionGateway notificacionGateway;
+
+    @InjectMocks
     private UsuarioUseCase useCase;
 
+    // respuestas por defecto para el registro. lenient porque no todas las pruebas las usan
     @BeforeEach
     void setUp() {
-        usuarioGateway = mock(UsuarioGateway.class);
-        encrypterGateway = mock(EncrypterGateway.class);
-        notificacionGateway = mock(NotificacionGateway.class);
-        useCase = new UsuarioUseCase(usuarioGateway, encrypterGateway, notificacionGateway);
-
-        when(usuarioGateway.buscarPorCorreo(anyString())).thenReturn(new Usuario());
-        when(encrypterGateway.encrypt(anyString())).thenReturn("hash");
-        when(usuarioGateway.guardarUsuario(any())).thenAnswer(i -> {
+        lenient().when(usuarioGateway.buscarPorCorreo(anyString())).thenReturn(new Usuario());
+        lenient().when(encrypterGateway.encrypt(anyString())).thenReturn("hash");
+        lenient().when(usuarioGateway.guardarUsuario(any())).thenAnswer(i -> {
             Usuario u = i.getArgument(0);
             u.setId(1L);
             return u;

@@ -3,8 +3,11 @@ package com.ecommerce.catalogo.domain.usecase;
 import com.ecommerce.catalogo.domain.exception.NoEncontradoException;
 import com.ecommerce.catalogo.domain.model.Producto;
 import com.ecommerce.catalogo.domain.model.gateway.ProductoGateway;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -12,21 +15,18 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+@ExtendWith(MockitoExtension.class)
 class ProductoUseCaseTest {
 
+    @Mock
     private ProductoGateway productoGateway;
-    private ProductoUseCase useCase;
 
-    @BeforeEach
-    void setUp() {
-        productoGateway = mock(ProductoGateway.class);
-        useCase = new ProductoUseCase(productoGateway);
-    }
+    @InjectMocks
+    private ProductoUseCase useCase;
 
     @Test
     void precioCeroNegativoOConTresDecimalesSeRechaza() {

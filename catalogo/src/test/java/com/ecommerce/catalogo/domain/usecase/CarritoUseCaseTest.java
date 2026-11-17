@@ -12,6 +12,10 @@ import com.ecommerce.catalogo.domain.model.gateway.ProductoGateway;
 import com.ecommerce.catalogo.domain.model.gateway.UsuarioGateway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -23,31 +27,36 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+@ExtendWith(MockitoExtension.class)
 class CarritoUseCaseTest {
 
+    @Mock
     private CarritoGateway carritoGateway;
+
+    @Mock
     private ProductoGateway productoGateway;
+
+    @Mock
     private UsuarioGateway usuarioGateway;
+
+    @Mock
     private NotificacionGateway notificacionGateway;
+
+    @InjectMocks
     private CarritoUseCase useCase;
 
+    // datos por defecto: el mouse y los audifonos de la guia. lenient porque no todas las pruebas los usan
     @BeforeEach
     void setUp() {
-        carritoGateway = mock(CarritoGateway.class);
-        productoGateway = mock(ProductoGateway.class);
-        usuarioGateway = mock(UsuarioGateway.class);
-        notificacionGateway = mock(NotificacionGateway.class);
-        useCase = new CarritoUseCase(carritoGateway, productoGateway, usuarioGateway, notificacionGateway);
-
-        when(carritoGateway.guardarCarrito(any())).thenAnswer(i -> i.getArgument(0));
-        when(carritoGateway.cambiarEstado(any(), anyString(), anyString())).thenReturn(true);
-        when(productoGateway.buscarPorIdProducto(1L)).thenReturn(producto(1L, "Mouse", "45000", 10));
-        when(productoGateway.buscarPorIdProducto(2L)).thenReturn(producto(2L, "Audifonos", "80000", 5));
+        lenient().when(carritoGateway.guardarCarrito(any())).thenAnswer(i -> i.getArgument(0));
+        lenient().when(carritoGateway.cambiarEstado(any(), anyString(), anyString())).thenReturn(true);
+        lenient().when(productoGateway.buscarPorIdProducto(1L)).thenReturn(producto(1L, "Mouse", "45000", 10));
+        lenient().when(productoGateway.buscarPorIdProducto(2L)).thenReturn(producto(2L, "Audifonos", "80000", 5));
     }
 
     private Producto producto(Long id, String nombre, String precio, int stock) {
