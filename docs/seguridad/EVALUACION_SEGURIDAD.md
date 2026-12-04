@@ -160,7 +160,7 @@ curl -s -X PUT http://localhost:8080/api/ecommerce/usuario/saldo/descontar/{V}/1
 **Vector CVSS:** sin privilegios ni interacción; el impacto es sobre la integridad del saldo (`I:H`), sin exposición de datos.
 
 **Recomendación:**
-- `recargar`: solo el rol `ADMIN` (o un flujo de pago real);
+- `recargar`: solo el rol `ADMIN` (o un flujo de pago real) y el servicio de catálogo, que la usa para reembolsar compras fallidas;
 - `descontar`: solo el microservicio de catálogo, con un token de servicio, o `ADMIN`.
 
 ### H-03: Compra y manejo del carrito a nombre de otro usuario (Alta, 8.2)
@@ -302,7 +302,7 @@ El servidor ya ignora el valor (el caso de uso fuerza el rol), pero el DTO públ
 | Prioridad | Acción | Cierra |
 |---|---|---|
 | 1 | JWT en el login y validación del token en auth y catálogo | H-06, base de H-01 a H-04 |
-| 2 | Autorización por dueño o `ADMIN` en usuarios y carrito; recargar solo `ADMIN` | H-01, H-02, H-03 |
+| 2 | Autorización por dueño o `ADMIN` en usuarios y carrito; recargar solo `ADMIN` o el servicio de catálogo | H-01, H-02, H-03 |
 | 3 | Escritura de productos solo `ADMIN` | H-04 |
 | 4 | Token de servicio entre microservicios; notificación solo interna | H-05, y `descontar` desde catálogo (H-02) |
 | 5 | Límite de intentos en el login | H-07 |
@@ -320,7 +320,7 @@ Las correcciones están en la rama `security/hardening`. Cada una tiene una prue
 | ID | Corrección | Prueba que lo demuestra |
 |---|---|---|
 | H-01 | `@PreAuthorize` con dueño o `ADMIN` en `GET/DELETE /{id}`, `PUT /update` y `GET /saldo/{id}` | `UsuarioControllerAutorizacionTest`: `get_sin_token_401`, `get_otro_usuario_403`, `update_con_id_ajeno_403`, `delete_otro_usuario_403`, `saldo_de_otro_usuario_403` |
-| H-02 | `recargar` solo `ADMIN`; `descontar` solo el servicio de catálogo (token de servicio) o `ADMIN` | `recargar_como_user_403`, `recargar_como_admin_200`, `descontar_como_user_403`, `descontar_con_service_token_200` |
+| H-02 | `recargar` y `descontar` solo para `ADMIN` o el servicio de catálogo (token de servicio). Catálogo usa `recargar` para devolver el dinero si una compra falla después de cobrar | `recargar_como_user_403`, `recargar_como_admin_200`, `recargar_con_service_token_200_para_reembolso`, `descontar_como_user_403`, `descontar_con_service_token_200` |
 | H-03 | catálogo valida el JWT de auth; todo `/carrito` exige que el token sea del dueño o de un `ADMIN` | `CatalogoSeguridadTest`: `comprar_sin_token_401`, `comprar_carrito_de_otro_403`, `ver_carrito_de_otro_403`, `comprar_carrito_propio_200` |
 | H-04 | escritura de productos solo `ADMIN`; las consultas siguen públicas | `crear_producto_sin_token_401`, `crear_producto_como_user_403`, `crear_producto_como_admin_200`, `listar_productos_sin_token_200` |
 | H-05 | filtro `X-Service-Token` en notificación (comparación de tiempo constante; sin token configurado no entra nadie); auth y catálogo lo envían | `NotificacionControllerTest`: `enviar_sin_token_401`, `enviar_token_invalido_401`; `NotificacionGatewayImplTest.notificar_envia_service_token`; `UsuarioGatewayImplTest.descontar_envia_service_token` |
@@ -331,7 +331,7 @@ Las correcciones están en la rama `security/hardening`. Cada una tiene una prue
 | H-10 | `show-sql=false` y `ddl-auto` configurable por variable | configuración |
 | H-11 | `rol` eliminado de `UsuarioRequest` | `ManejoErroresTest.rol_enviado_en_el_json_no_llega_al_dominio` |
 
-**Prueba de punta a punta.** Se levantaron los tres servicios sobre bases temporales y se repitieron los ataques con `curl`. Todos fueron rechazados:
+**Prueba de punta a punta (ejecutada por el asistente de IA el 4-dic-2026, antes de la revisión de Ian).** Se levantaron los tres servicios sobre bases temporales y se repitieron los ataques con `curl`. Todos fueron rechazados:
 - leer o cambiar la clave de otro usuario: `401`/`403`;
 - recargar sin ser admin: `403`;
 - comprar con el carrito de otro: `403`;
@@ -343,4 +343,10 @@ El flujo legítimo sigue funcionando: registro, recarga por un admin, carrito y 
 
 `[PENDIENTE: Ian repite la sección 4 sobre la rama security/hardening y pega las respuestas 401/403/429 obtenidas]`
 
-**Resumen de pruebas automáticas:** auth 55, catálogo 42 y notificación 11; todas pasan. `AuthhApplicationTests` necesita PostgreSQL y las variables `DB_PASSWORD` y `JWT_SECRET`.
+**Riesgo residual:**
+- el rol viaja en el token, así que si a un admin le quitan el rol o se borra un usuario, su token sigue sirviendo hasta que vence (60 minutos);
+- el límite de intentos guarda un contador por cada combinación de IP y correo, sin expiración.
+
+Ambos son aceptables para el alcance del proyecto.
+
+**Resumen de pruebas automáticas:** auth 56, catálogo 42 y notificación 11; todas pasan. `AuthhApplicationTests` necesita PostgreSQL y las variables `DB_PASSWORD` y `JWT_SECRET`.

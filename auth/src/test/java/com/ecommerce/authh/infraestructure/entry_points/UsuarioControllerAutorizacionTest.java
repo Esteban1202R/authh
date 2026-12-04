@@ -139,6 +139,15 @@ class UsuarioControllerAutorizacionTest {
                 .andExpect(status().isOk());
     }
 
+    // si la compra falla despues de cobrar, catalogo devuelve el dinero con recargar
+    @Test
+    void recargar_con_service_token_200_para_reembolso() throws Exception {
+        when(usuarioUseCase.recargarSaldo(eq(7L), any())).thenReturn(usuario(7L, "USER"));
+
+        mvc.perform(put(URL + "/saldo/recargar/7/1000").header("X-Service-Token", SERVICIO))
+                .andExpect(status().isOk());
+    }
+
     @Test
     void descontar_como_user_403() throws Exception {
         mvc.perform(put(URL + "/saldo/descontar/7/1000").header("Authorization", bearer(8L, "USER")))

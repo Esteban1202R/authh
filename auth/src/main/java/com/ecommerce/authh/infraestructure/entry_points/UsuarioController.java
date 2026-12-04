@@ -86,8 +86,8 @@ public class UsuarioController {
         return ResponseEntity.ok(usuarioUseCase.consultarSaldo(id));
     }
 
-    // recargar es dinero nuevo: solo un administrador
-    @PreAuthorize("hasRole('ADMIN')")
+    // recargar: un administrador, o catalogo cuando devuelve el dinero de una compra que fallo
+    @PreAuthorize("hasAnyRole('SERVICE', 'ADMIN')")
     @PutMapping("/saldo/recargar/{id}/{monto}")
     public ResponseEntity<UsuarioResponse> recargarSaldo(@PathVariable Long id, @PathVariable BigDecimal monto){
         return ResponseEntity.ok(mapperUsuario.toResponse(usuarioUseCase.recargarSaldo(id, monto)));

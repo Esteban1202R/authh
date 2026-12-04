@@ -88,7 +88,7 @@ La guía paso a paso (orden de prueba, variables de Postman, reglas de la compra
 | auth | `POST /api/ecommerce/usuario/save` | registro (rol `USER`, saldo 0) |
 | auth | `POST /api/ecommerce/usuario/login` | inicio de sesión: devuelve un JWT |
 | auth | `GET /api/ecommerce/usuario/{id}` | consultar usuario (dueño o `ADMIN`) |
-| auth | `PUT /api/ecommerce/usuario/saldo/recargar/{id}/{monto}` | recargar saldo (`ADMIN`) |
+| auth | `PUT /api/ecommerce/usuario/saldo/recargar/{id}/{monto}` | recargar saldo (`ADMIN`, o catálogo para reembolsos) |
 | catalogo | `GET /api/ecommerce/producto/all` | listar productos (público) |
 | catalogo | `POST /api/ecommerce/producto/save` | crear producto (`ADMIN`) |
 | catalogo | `POST /api/ecommerce/carrito/agregar/{idUsuario}/{idProducto}/{cantidad}` | agregar al carrito (dueño) |
