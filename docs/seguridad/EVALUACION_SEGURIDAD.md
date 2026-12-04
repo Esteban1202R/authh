@@ -331,7 +331,7 @@ Las correcciones están en la rama `security/hardening`. Cada una tiene una prue
 | H-10 | `show-sql=false` y `ddl-auto` configurable por variable | configuración |
 | H-11 | `rol` eliminado de `UsuarioRequest` | `ManejoErroresTest.rol_enviado_en_el_json_no_llega_al_dominio` |
 
-**Prueba de punta a punta (ejecutada por el asistente de IA el 4-dic-2026, antes de la revisión de Ian).** Se levantaron los tres servicios sobre bases temporales y se repitieron los ataques con `curl`. Todos fueron rechazados:
+**Prueba de punta a punta (4-dic-2026, entorno local).** Se levantaron los tres servicios sobre bases temporales y se repitieron los ataques con `curl`. Todos fueron rechazados:
 - leer o cambiar la clave de otro usuario: `401`/`403`;
 - recargar sin ser admin: `403`;
 - comprar con el carrito de otro: `403`;

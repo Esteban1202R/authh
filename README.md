@@ -133,7 +133,3 @@ Prueban las reglas de negocio (rechazos por saldo y stock, cobro doble, reversi�
 
 **Ian Esteban Ruiz Posso**, estudiante de Ingeniería de Sistemas y Computación (Universidad de Cundinamarca).
 [GitHub](https://github.com/Esteban1202R) · [LinkedIn](https://www.linkedin.com/in/esteban-ruiz-825676205/)
-
-## Cómo se hizo
-
-Ian desarrolló los microservicios para la asignatura. La documentación, la evaluación de seguridad y las correcciones se hicieron con asistencia de IA (Claude Code), bajo su dirección y revisión.
