@@ -10,6 +10,7 @@ import com.ecommerce.catalogo.infraestructure.mapper.MapperProducto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -23,6 +24,7 @@ public class ProductoController {
     private final ProductoUseCase productoUseCase;
     private final MapperProducto mapperProducto;
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/save")
     public ResponseEntity<?> saveProducto(@RequestBody ProductoRequest peticion){
         try{
@@ -58,6 +60,7 @@ public class ProductoController {
         return new ResponseEntity<>(mapperProducto.toResponse(producto), HttpStatus.NOT_FOUND);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/update")
     public ResponseEntity<?> updateProducto(@RequestBody ProductoRequest peticion){
         try{
@@ -71,6 +74,7 @@ public class ProductoController {
         }
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteById(@PathVariable Long id){
         try{

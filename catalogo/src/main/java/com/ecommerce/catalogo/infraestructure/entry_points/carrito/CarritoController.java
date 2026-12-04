@@ -8,8 +8,11 @@ import com.ecommerce.catalogo.domain.usecase.CarritoUseCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+// cada usuario solo maneja su propio carrito (o un admin)
+@PreAuthorize("@permisos.esDuenoOAdmin(authentication, #idUsuario)")
 @RestController
 @RequestMapping("/api/ecommerce/carrito")
 @RequiredArgsConstructor

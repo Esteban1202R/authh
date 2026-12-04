@@ -7,12 +7,12 @@ import com.ecommerce.catalogo.domain.model.gateway.UsuarioGateway;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
 import java.math.BigDecimal;
+import java.util.Map;
 
 // llama a las apis de auth
 @Component
@@ -53,18 +53,11 @@ public class UsuarioGatewayImpl implements UsuarioGateway {
 
     private void cambiarSaldo(String operacion, Long idUsuario, BigDecimal monto) {
         try {
-            // auth responde 200 igual, si rechaza manda texto y no json
-            ResponseEntity<String> respuesta = restTemplate.exchange(
-                    authUrl + "/saldo/" + operacion + "/" + idUsuario + "/" + monto.toPlainString(),
+            restTemplate.exchange(authUrl + "/saldo/" + operacion + "/" + idUsuario + "/" + monto.toPlainString(),
                     HttpMethod.PUT, null, String.class);
-
-            String cuerpo = respuesta.getBody();
-
-            if (cuerpo == null || !cuerpo.trim().startsWith("{")) {
-                throw new ValidacionNegocioException(cuerpo);
-            }
-        } catch (ValidacionNegocioException reglaDeNegocio) {
-            throw reglaDeNegocio;
+        } catch (HttpClientErrorException.BadRequest rechazo) {
+            // auth responde 400 con {"error": "..."} cuando rechaza el monto o no hay saldo
+            throw new ValidacionNegocioException(mensajeDeError(rechazo));
         } catch (HttpClientErrorException.NotFound noEncontrado) {
             throw new NoEncontradoException("El usuario no existe");
         } catch (HttpClientErrorException error) {
@@ -72,5 +65,10 @@ public class UsuarioGatewayImpl implements UsuarioGateway {
         } catch (Exception error) {
             throw new RuntimeException("Error al " + operacion + " el saldo en autenticacion", error);
         }
+    }
+
+    private String mensajeDeError(HttpClientErrorException rechazo) {
+        Map<?, ?> cuerpo = rechazo.getResponseBodyAs(Map.class);
+        return cuerpo != null && cuerpo.get("error") != null ? cuerpo.get("error").toString() : "Operacion rechazada por autenticacion";
     }
 }
