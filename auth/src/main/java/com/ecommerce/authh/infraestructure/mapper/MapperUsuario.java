@@ -42,7 +42,7 @@ public class MapperUsuario {
                 peticion.getNombre(),
                 peticion.getCorreo(),
                 peticion.getClave(),
-                peticion.getRol(),
+                null,
                 peticion.getNumerodecelular(),
                 peticion.getEdad(),
                 null

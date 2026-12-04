@@ -1,6 +1,5 @@
 package com.ecommerce.authh.infraestructure.entry_points;
 
-import com.ecommerce.authh.domain.exception.NoEncontradoException;
 import com.ecommerce.authh.domain.exception.ValidacionNegocioException;
 import com.ecommerce.authh.domain.model.Usuario;
 import com.ecommerce.authh.domain.usecase.UsuarioUseCase;
@@ -19,6 +18,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/ecommerce/usuario")
@@ -30,15 +30,11 @@ public class UsuarioController {
     private final JwtService jwtService;
     private final LimiteLogin limiteLogin;
 
+    // los rechazos de negocio los traduce ManejadorErrores a 400/404/409
     @PostMapping("/save")
-    public ResponseEntity<?> saveUsuario(@RequestBody UsuarioRequest peticion){
-        try{
-            Usuario usuario = mapperUsuario.toUsuario(peticion);
-            Usuario usuarioValidadoGuardado = usuarioUseCase.guardarUsuario(usuario);
-            return new ResponseEntity<>(mapperUsuario.toResponse(usuarioValidadoGuardado), HttpStatus.OK);
-        } catch (ValidacionNegocioException reglaDeNegocio){
-            return new ResponseEntity<>(reglaDeNegocio.getMessage(), HttpStatus.OK);
-        }
+    public ResponseEntity<UsuarioResponse> saveUsuario(@RequestBody UsuarioRequest peticion){
+        Usuario usuarioValidadoGuardado = usuarioUseCase.guardarUsuario(mapperUsuario.toUsuario(peticion));
+        return ResponseEntity.ok(mapperUsuario.toResponse(usuarioValidadoGuardado));
     }
 
     @PreAuthorize("@permisos.esDuenoOAdmin(authentication, #id) or hasRole('SERVICE')")
@@ -56,26 +52,15 @@ public class UsuarioController {
     @PreAuthorize("@permisos.esDuenoOAdmin(authentication, #id)")
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteById(@PathVariable Long id){
-        try{
-            usuarioUseCase.eliminarPorIdUsuario(id);
-            return ResponseEntity.ok().body("Usuario eliminado exitosamente");
-        } catch (NoEncontradoException noExiste) {
-            return new ResponseEntity<>(noExiste.getMessage(), HttpStatus.NOT_FOUND);
-        }
+        usuarioUseCase.eliminarPorIdUsuario(id);
+        return ResponseEntity.ok().body("Usuario eliminado exitosamente");
     }
 
     @PreAuthorize("@permisos.esDuenoOAdmin(authentication, #peticion.id)")
     @PutMapping("/update")
-    public ResponseEntity<?> updateUsuario(@RequestBody UsuarioRequest peticion){
-        try{
-            Usuario usuario = mapperUsuario.toUsuario(peticion);
-            Usuario usuarioValidadActualizado = usuarioUseCase.actualizaUsuario(usuario);
-            return new ResponseEntity<>(mapperUsuario.toResponse(usuarioValidadActualizado), HttpStatus.OK);
-        } catch (ValidacionNegocioException reglaDeNegocio){
-            return new ResponseEntity<>(reglaDeNegocio.getMessage(), HttpStatus.OK);
-        } catch (NoEncontradoException noExiste){
-            return new ResponseEntity<>(noExiste.getMessage(), HttpStatus.NOT_FOUND);
-        }
+    public ResponseEntity<UsuarioResponse> updateUsuario(@RequestBody UsuarioRequest peticion){
+        Usuario usuarioValidadActualizado = usuarioUseCase.actualizaUsuario(mapperUsuario.toUsuario(peticion));
+        return ResponseEntity.ok(mapperUsuario.toResponse(usuarioValidadActualizado));
     }
 
 //el requestbody convierte la informacion del Json a objeto la que se trae de postman
@@ -84,54 +69,35 @@ public class UsuarioController {
     public ResponseEntity<?> loginUsuario(@RequestBody LoginRequest peticion, HttpServletRequest http){
         String correo = peticion.getCorreo() == null ? "" : peticion.getCorreo().trim().toLowerCase();
         if (!limiteLogin.permitir(http.getRemoteAddr() + "|" + correo)) {
-            return new ResponseEntity<>("Demasiados intentos, espera un minuto", HttpStatus.TOO_MANY_REQUESTS);
+            return new ResponseEntity<>(Map.of("error", "Demasiados intentos, espera un minuto"), HttpStatus.TOO_MANY_REQUESTS);
         }
 
         try{
             Usuario usuario = usuarioUseCase.loginUsuario(peticion.getCorreo(), peticion.getClave());
             return ResponseEntity.ok(new LoginResponse(jwtService.generar(usuario), "Bearer", jwtService.getSegundosDeVida()));
         } catch (ValidacionNegocioException credencialesMalas){
-            return new ResponseEntity<>(credencialesMalas.getMessage(), HttpStatus.UNAUTHORIZED);
+            return new ResponseEntity<>(Map.of("error", credencialesMalas.getMessage()), HttpStatus.UNAUTHORIZED);
         }
     }
 
     @PreAuthorize("@permisos.esDuenoOAdmin(authentication, #id)")
     @GetMapping("/saldo/{id}")
-    public ResponseEntity<?> consultarSaldo(@PathVariable Long id){
-        try{
-            BigDecimal saldo = usuarioUseCase.consultarSaldo(id);
-            return new ResponseEntity<>(saldo, HttpStatus.OK);
-        } catch (NoEncontradoException noExiste){
-            return new ResponseEntity<>(noExiste.getMessage(), HttpStatus.NOT_FOUND);
-        }
+    public ResponseEntity<BigDecimal> consultarSaldo(@PathVariable Long id){
+        return ResponseEntity.ok(usuarioUseCase.consultarSaldo(id));
     }
 
     // recargar es dinero nuevo: solo un administrador
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/saldo/recargar/{id}/{monto}")
-    public ResponseEntity<?> recargarSaldo(@PathVariable Long id, @PathVariable BigDecimal monto){
-        try{
-            Usuario usuario = usuarioUseCase.recargarSaldo(id, monto);
-            return new ResponseEntity<>(mapperUsuario.toResponse(usuario), HttpStatus.OK);
-        } catch (ValidacionNegocioException reglaDeNegocio){
-            return new ResponseEntity<>(reglaDeNegocio.getMessage(), HttpStatus.OK);
-        } catch (NoEncontradoException noExiste){
-            return new ResponseEntity<>(noExiste.getMessage(), HttpStatus.NOT_FOUND);
-        }
+    public ResponseEntity<UsuarioResponse> recargarSaldo(@PathVariable Long id, @PathVariable BigDecimal monto){
+        return ResponseEntity.ok(mapperUsuario.toResponse(usuarioUseCase.recargarSaldo(id, monto)));
     }
 
     // descontar lo pide catalogo al comprar
     @PreAuthorize("hasAnyRole('SERVICE', 'ADMIN')")
     @PutMapping("/saldo/descontar/{id}/{monto}")
-    public ResponseEntity<?> descontarSaldo(@PathVariable Long id, @PathVariable BigDecimal monto){
-        try{
-            Usuario usuario = usuarioUseCase.descontarSaldo(id, monto);
-            return new ResponseEntity<>(mapperUsuario.toResponse(usuario), HttpStatus.OK);
-        } catch (ValidacionNegocioException reglaDeNegocio){
-            return new ResponseEntity<>(reglaDeNegocio.getMessage(), HttpStatus.OK);
-        } catch (NoEncontradoException noExiste){
-            return new ResponseEntity<>(noExiste.getMessage(), HttpStatus.NOT_FOUND);
-        }
+    public ResponseEntity<UsuarioResponse> descontarSaldo(@PathVariable Long id, @PathVariable BigDecimal monto){
+        return ResponseEntity.ok(mapperUsuario.toResponse(usuarioUseCase.descontarSaldo(id, monto)));
     }
 
 }

@@ -4,7 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-// lo que entra por el json, sin saldo para que no lo puedan mandar
+// lo que entra por el json, sin saldo ni rol para que no los puedan mandar
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -14,7 +14,6 @@ public class UsuarioRequest {
     private String nombre;
     private String correo;
     private String clave;
-    private String rol;
     private String numerodecelular;
     private Integer edad;
 }
