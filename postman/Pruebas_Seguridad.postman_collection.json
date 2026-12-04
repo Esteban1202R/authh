@@ -1,0 +1,213 @@
+{
+  "info": {
+    "name": "authh - Pruebas de seguridad",
+    "description": "Reproduce los hallazgos de docs/seguridad/EVALUACION_SEGURIDAD.md. Solo contra localhost. Ejecuta primero la carpeta 0 y pon en las variables victima/atacante los ids que devuelva.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "auth",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "catalogo",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "notif",
+      "value": "http://localhost:8082"
+    },
+    {
+      "key": "victima",
+      "value": "1"
+    },
+    {
+      "key": "atacante",
+      "value": "2"
+    },
+    {
+      "key": "miCorreo",
+      "value": "tu-correo@example.com"
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Preparacion",
+      "item": [
+        {
+          "name": "Crear victima",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{auth}}/api/ecommerce/usuario/save",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Victima\",\n  \"correo\": \"victima@example.com\",\n  \"clave\": \"ClaveVictima1\",\n  \"edad\": 30\n}"
+            }
+          }
+        },
+        {
+          "name": "Crear atacante",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{auth}}/api/ecommerce/usuario/save",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Atacante\",\n  \"correo\": \"atacante@example.com\",\n  \"clave\": \"ClaveAtacante1\",\n  \"edad\": 25\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "H-01 IDOR y toma de cuenta",
+      "item": [
+        {
+          "name": "Leer datos de la victima sin token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{auth}}/api/ecommerce/usuario/{{victima}}",
+            "description": "Antes: 200 con correo, celular, edad y saldo. Despues de la correccion: 401."
+          }
+        },
+        {
+          "name": "Cambiar la clave de la victima",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{auth}}/api/ecommerce/usuario/update",
+            "description": "Antes: 200. Despues: 401/403.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{victima}}\",\n  \"clave\": \"ClaveDelAtacante1\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login como la victima con la clave nueva",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{auth}}/api/ecommerce/usuario/login",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"victima@example.com\",\n  \"clave\": \"ClaveDelAtacante1\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Borrar a la victima",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{auth}}/api/ecommerce/usuario/{{victima}}",
+            "description": "Cuidado: borra el usuario. Antes: 200. Despues: 401/403."
+          }
+        }
+      ]
+    },
+    {
+      "name": "H-02 Saldo sin autenticacion",
+      "item": [
+        {
+          "name": "Recargarse 1.000.000",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{auth}}/api/ecommerce/usuario/saldo/recargar/{{atacante}}/1000000",
+            "description": "Antes: 200. Despues: 401/403."
+          }
+        },
+        {
+          "name": "Descontar saldo a la victima",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{auth}}/api/ecommerce/usuario/saldo/descontar/{{victima}}/1000",
+            "description": "Antes: 200. Despues: 401/403."
+          }
+        }
+      ]
+    },
+    {
+      "name": "H-03 Compra a nombre de otro",
+      "item": [
+        {
+          "name": "Crear carrito de la victima",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{catalogo}}/api/ecommerce/carrito/crear/{{victima}}",
+            "description": ""
+          }
+        },
+        {
+          "name": "Agregar producto al carrito de la victima",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{catalogo}}/api/ecommerce/carrito/agregar/{{victima}}/1/1",
+            "description": ""
+          }
+        },
+        {
+          "name": "Comprar con el saldo de la victima",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{catalogo}}/api/ecommerce/carrito/comprar/{{victima}}",
+            "description": "Antes: compra confirmada. Despues: 401/403."
+          }
+        }
+      ]
+    },
+    {
+      "name": "H-05 Notificacion abierta",
+      "item": [
+        {
+          "name": "Enviar correo arbitrario (solo a tu correo)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{notif}}/api/ecommerce/notificacion/enviar",
+            "description": "Antes: se envia. Despues: 401 sin X-Service-Token.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"prueba\",\n  \"email\": \"{{miCorreo}}\",\n  \"mensaje\": \"Mensaje que no envio el sistema\",\n  \"canal\": \"EMAIL\"\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
