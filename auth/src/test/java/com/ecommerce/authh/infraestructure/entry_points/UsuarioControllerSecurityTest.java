@@ -5,6 +5,7 @@ import com.ecommerce.authh.domain.model.Usuario;
 import com.ecommerce.authh.domain.usecase.UsuarioUseCase;
 import com.ecommerce.authh.infraestructure.mapper.MapperUsuario;
 import com.ecommerce.authh.infraestructure.security.JwtService;
+import com.ecommerce.authh.infraestructure.security.Permisos;
 import com.ecommerce.authh.infraestructure.security.SecurityConfig;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.junit.jupiter.api.Test;
@@ -35,7 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 // pruebas de los hallazgos de seguridad: cada una reproduce el ataque y espera que ahora falle
 @WebMvcTest(UsuarioController.class)
-@Import({SecurityConfig.class, JwtService.class, MapperUsuario.class})
+@Import({SecurityConfig.class, JwtService.class, MapperUsuario.class, Permisos.class})
 @TestPropertySource(properties = {
         "seguridad.jwt.secret=" + UsuarioControllerSecurityTest.SECRETO,
         "seguridad.jwt.minutos=60",

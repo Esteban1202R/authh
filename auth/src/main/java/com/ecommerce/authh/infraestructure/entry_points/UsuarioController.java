@@ -13,6 +13,7 @@ import com.ecommerce.authh.infraestructure.security.JwtService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -37,6 +38,7 @@ public class UsuarioController {
         }
     }
 
+    @PreAuthorize("@permisos.esDuenoOAdmin(authentication, #id) or hasRole('SERVICE')")
     @GetMapping("/{id}")
     public ResponseEntity<UsuarioResponse> findByIdUsuario(@PathVariable Long id){
         Usuario usuarioValidadoEncontrado = usuarioUseCase.buscarPorIdUsuario(id);
@@ -48,6 +50,7 @@ public class UsuarioController {
         return new ResponseEntity<>(mapperUsuario.toResponse(usuarioValidadoEncontrado), HttpStatus.NOT_FOUND);
     }
 
+    @PreAuthorize("@permisos.esDuenoOAdmin(authentication, #id)")
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteById(@PathVariable Long id){
         try{
@@ -58,6 +61,7 @@ public class UsuarioController {
         }
     }
 
+    @PreAuthorize("@permisos.esDuenoOAdmin(authentication, #peticion.id)")
     @PutMapping("/update")
     public ResponseEntity<?> updateUsuario(@RequestBody UsuarioRequest peticion){
         try{
@@ -83,6 +87,7 @@ public class UsuarioController {
         }
     }
 
+    @PreAuthorize("@permisos.esDuenoOAdmin(authentication, #id)")
     @GetMapping("/saldo/{id}")
     public ResponseEntity<?> consultarSaldo(@PathVariable Long id){
         try{
@@ -93,6 +98,8 @@ public class UsuarioController {
         }
     }
 
+    // recargar es dinero nuevo: solo un administrador
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/saldo/recargar/{id}/{monto}")
     public ResponseEntity<?> recargarSaldo(@PathVariable Long id, @PathVariable BigDecimal monto){
         try{
@@ -105,6 +112,8 @@ public class UsuarioController {
         }
     }
 
+    // descontar lo pide catalogo al comprar
+    @PreAuthorize("hasAnyRole('SERVICE', 'ADMIN')")
     @PutMapping("/saldo/descontar/{id}/{monto}")
     public ResponseEntity<?> descontarSaldo(@PathVariable Long id, @PathVariable BigDecimal monto){
         try{
