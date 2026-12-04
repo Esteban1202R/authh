@@ -1,5 +1,6 @@
 # E-commerce - Microservicios Auth, Catalogo y Notificacion
-n> Portada del proyecto: [README.md](README.md). Este archivo es la guía detallada para levantarlo y probarlo.
+
+> Portada del proyecto: [README.md](README.md). Este archivo es la guía detallada para levantarlo y probarlo.
 
 Proyecto de Profundizacion de Software, grupo 802.
 
