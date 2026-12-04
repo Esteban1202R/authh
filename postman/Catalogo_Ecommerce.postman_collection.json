@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "E-commerce - Catalogo y Carrito",
-    "description": "Auth (8080), Catalogo (8081) y Notificacion (8082).\n\nOrden sugerido: 0) registrar usuario, 1) recargar saldo, 2) crear productos, 3) crear carrito, agregar productos y comprar, 4) notificaciones.",
+    "description": "Auth (8080), Catalogo (8081) y Notificacion (8082).\n\nOrden sugerido: 0) registrar usuario, 1) recargar saldo, 2) crear productos, 3) crear carrito, agregar productos y comprar, 4) notificaciones.\n\nDesde la rama security/hardening: ejecuta primero Usuario -> Login; el token se guarda solo en la variable token. Recargar saldo y crear productos requieren un usuario ADMIN. Notificacion usa el encabezado X-Service-Token.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -48,6 +48,14 @@
     {
       "key": "correo",
       "value": "tu_correo@gmail.com"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "serviceToken",
+      "value": "el-mismo-valor-de-SERVICE_TOKEN"
     }
   ],
   "item": [
@@ -146,7 +154,19 @@
                 }
               }
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// guarda el token del login para las demas peticiones",
+                  "if (pm.response.code === 200) { pm.collectionVariables.set('token', pm.response.json().token); }"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Registrar sin edad (rechazo)",
@@ -682,6 +702,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Service-Token",
+                "value": "{{serviceToken}}"
               }
             ],
             "body": {
@@ -708,6 +732,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Service-Token",
+                "value": "{{serviceToken}}"
               }
             ],
             "body": {
@@ -734,6 +762,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Service-Token",
+                "value": "{{serviceToken}}"
               }
             ],
             "body": {
@@ -760,6 +792,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Service-Token",
+                "value": "{{serviceToken}}"
               }
             ],
             "body": {
@@ -780,5 +816,15 @@
         }
       ]
     }
-  ]
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  }
 }

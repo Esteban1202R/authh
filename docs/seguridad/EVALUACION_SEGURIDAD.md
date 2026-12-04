@@ -7,6 +7,7 @@
 | Entorno | Local (`localhost`), bases PostgreSQL propias. No se probó ningún sistema de terceros. |
 | Fecha | Diciembre de 2026 |
 | Evaluador | Ian Esteban Ruiz Posso |
+| Correcciones | rama `security/hardening` (ver sección 6) |
 | Referencias | OWASP Top 10:2025, OWASP API Security Top 10:2023, CVSS v3.1 |
 
 ---
@@ -60,17 +61,17 @@ La tienda en línea protege bien las contraseñas y el dinero dentro de cada ope
 
 | ID | Hallazgo | OWASP 2025 | CVSS 3.1 | Vector | Severidad | Estado |
 |---|---|---|---|---|---|---|
-| H-01 | Acceso a datos de cualquier usuario (IDOR/BOLA), incluido el cambio de su contraseña | A01 Broken Access Control | **9.1** | `AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N` | Crítica | Abierto |
-| H-02 | Recarga y descuento de saldo sin autenticación | A01 Broken Access Control | **7.5** | `AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N` | Alta | Abierto |
-| H-03 | Compra y manejo del carrito a nombre de otro usuario | A01 Broken Access Control | **8.2** | `AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:H/A:N` | Alta | Abierto |
-| H-04 | Creación, edición y borrado de productos sin autenticación | A01 Broken Access Control | **8.2** | `AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:L` | Alta | Abierto |
-| H-05 | Servicio de notificación abierto: envío de SMS y correos arbitrarios | A01 / A06 Insecure Design | **7.2** | `AV:N/AC:L/PR:N/UI:N/S:C/C:N/I:L/A:L` | Alta | Abierto |
-| H-06 | El login no emite token ni sesión | A07 Authentication Failures | **6.5** | `AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N` | Media | Abierto |
-| H-07 | Sin límite de intentos en el login (fuerza bruta) | A07 Authentication Failures | **5.3** | `AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N` | Media | Abierto |
-| H-08 | Credenciales de la base de datos en el repositorio | A02 Security Misconfiguration | **5.5** | `AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N` | Media | Abierto |
-| H-09 | Errores de negocio con HTTP 200 y `catch (Exception)` genérico | A10 Mishandling of Exceptional Conditions | — | — | Baja | Abierto |
-| H-10 | `show-sql=true` y `ddl-auto=update` como configuración por defecto | A02 Security Misconfiguration | — | — | Informativa | Abierto |
-| H-11 | `UsuarioRequest` acepta el campo `rol`, aunque el servidor lo ignora | A06 Insecure Design | — | — | Informativa | Abierto |
+| H-01 | Acceso a datos de cualquier usuario (IDOR/BOLA), incluido el cambio de su contraseña | A01 Broken Access Control | **9.1** | `AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N` | Crítica | Corregido |
+| H-02 | Recarga y descuento de saldo sin autenticación | A01 Broken Access Control | **7.5** | `AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N` | Alta | Corregido |
+| H-03 | Compra y manejo del carrito a nombre de otro usuario | A01 Broken Access Control | **8.2** | `AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:H/A:N` | Alta | Corregido |
+| H-04 | Creación, edición y borrado de productos sin autenticación | A01 Broken Access Control | **8.2** | `AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:L` | Alta | Corregido |
+| H-05 | Servicio de notificación abierto: envío de SMS y correos arbitrarios | A01 / A06 Insecure Design | **7.2** | `AV:N/AC:L/PR:N/UI:N/S:C/C:N/I:L/A:L` | Alta | Corregido |
+| H-06 | El login no emite token ni sesión | A07 Authentication Failures | **6.5** | `AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N` | Media | Corregido |
+| H-07 | Sin límite de intentos en el login (fuerza bruta) | A07 Authentication Failures | **5.3** | `AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N` | Media | Corregido |
+| H-08 | Credenciales de la base de datos en el repositorio | A02 Security Misconfiguration | **5.5** | `AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N` | Media | Corregido (rotar clave local) |
+| H-09 | Errores de negocio con HTTP 200 y `catch (Exception)` genérico | A10 Mishandling of Exceptional Conditions | — | — | Baja | Parcial (auth) |
+| H-10 | `show-sql=true` y `ddl-auto=update` como configuración por defecto | A02 Security Misconfiguration | — | — | Informativa | Corregido |
+| H-11 | `UsuarioRequest` acepta el campo `rol`, aunque el servidor lo ignora | A06 Insecure Design | — | — | Informativa | Corregido |
 
 **Controles que ya estaban corregidos antes de esta evaluación** (commits del 17-nov-2026):
 - el rol lo fija el servidor (`USER`) al registrar y no cambia al actualizar;
@@ -309,3 +310,37 @@ El servidor ya ignora el valor (el caso de uso fuerza el rol), pero el DTO públ
 | 7 | Manejo de errores con códigos HTTP correctos; quitar `rol` del DTO | H-09, H-11 |
 
 Cada corrección se acompaña de una prueba automática (JUnit + MockMvc) que reproduce el ataque y comprueba que ahora responde `401`, `403` o `429`.
+
+---
+
+## 6. Correcciones y verificación
+
+Las correcciones están en la rama `security/hardening`. Cada una tiene una prueba automática que reproduce el ataque y comprueba que ahora se rechaza.
+
+| ID | Corrección | Prueba que lo demuestra |
+|---|---|---|
+| H-01 | `@PreAuthorize` con dueño o `ADMIN` en `GET/DELETE /{id}`, `PUT /update` y `GET /saldo/{id}` | `UsuarioControllerAutorizacionTest`: `get_sin_token_401`, `get_otro_usuario_403`, `update_con_id_ajeno_403`, `delete_otro_usuario_403`, `saldo_de_otro_usuario_403` |
+| H-02 | `recargar` solo `ADMIN`; `descontar` solo el servicio de catálogo (token de servicio) o `ADMIN` | `recargar_como_user_403`, `recargar_como_admin_200`, `descontar_como_user_403`, `descontar_con_service_token_200` |
+| H-03 | catálogo valida el JWT de auth; todo `/carrito` exige que el token sea del dueño o de un `ADMIN` | `CatalogoSeguridadTest`: `comprar_sin_token_401`, `comprar_carrito_de_otro_403`, `ver_carrito_de_otro_403`, `comprar_carrito_propio_200` |
+| H-04 | escritura de productos solo `ADMIN`; las consultas siguen públicas | `crear_producto_sin_token_401`, `crear_producto_como_user_403`, `crear_producto_como_admin_200`, `listar_productos_sin_token_200` |
+| H-05 | filtro `X-Service-Token` en notificación (comparación de tiempo constante; sin token configurado no entra nadie); auth y catálogo lo envían | `NotificacionControllerTest`: `enviar_sin_token_401`, `enviar_token_invalido_401`; `NotificacionGatewayImplTest.notificar_envia_service_token`; `UsuarioGatewayImplTest.descontar_envia_service_token` |
+| H-06 | el login devuelve un JWT HS256 (`sub` = id, `rol`, vence en 60 min); la firma y el vencimiento se validan | `UsuarioControllerSecurityTest`: `login_valido_devuelve_token`, `login_invalido_devuelve_401`, `token_vencido_da_401`, `token_con_firma_alterada_da_401`, `token_basura_da_401` |
+| H-07 | Bucket4j: 5 intentos por minuto por IP y correo, `429` al superarlo | `LimiteLoginTest.sexto_intento_en_un_minuto_da_429` |
+| H-08 | `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` y `SERVICE_TOKEN` por variables de entorno, con `.env.example` | revisión: `git grep 1234 -- '*.properties'` sin resultados. **Pendiente de Ian: cambiar la clave del PostgreSQL local**, porque `1234` sigue en el historial. |
+| H-09 | auth: `ManejadorErrores` con `400`, `404` y `409` en formato `{"error": ...}`, y sin `catch (Exception)`. Catálogo entiende los `400` de auth. Catálogo y notificación siguen respondiendo `200` en sus propios rechazos de negocio | `ManejoErroresTest` (4 pruebas), `UsuarioGatewayImplTest.descontar_400_lanza_validacion_con_mensaje` |
+| H-10 | `show-sql=false` y `ddl-auto` configurable por variable | configuración |
+| H-11 | `rol` eliminado de `UsuarioRequest` | `ManejoErroresTest.rol_enviado_en_el_json_no_llega_al_dominio` |
+
+**Prueba de punta a punta.** Se levantaron los tres servicios sobre bases temporales y se repitieron los ataques con `curl`. Todos fueron rechazados:
+- leer o cambiar la clave de otro usuario: `401`/`403`;
+- recargar sin ser admin: `403`;
+- comprar con el carrito de otro: `403`;
+- crear productos sin token: `401`;
+- notificación sin token: `401`;
+- sexto login fallido: `429`.
+
+El flujo legítimo sigue funcionando: registro, recarga por un admin, carrito y compra. La compra la hace catálogo llamando a auth con el token de servicio, y el saldo bajó de 500.000 a 400.000.
+
+`[PENDIENTE: Ian repite la sección 4 sobre la rama security/hardening y pega las respuestas 401/403/429 obtenidas]`
+
+**Resumen de pruebas automáticas:** auth 55, catálogo 42 y notificación 11; todas pasan. `AuthhApplicationTests` necesita PostgreSQL y las variables `DB_PASSWORD` y `JWT_SECRET`.

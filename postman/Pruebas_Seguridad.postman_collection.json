@@ -28,6 +28,10 @@
     {
       "key": "miCorreo",
       "value": "tu-correo@example.com"
+    },
+    {
+      "key": "token",
+      "value": ""
     }
   ],
   "item": [
@@ -67,6 +71,35 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nombre\": \"Atacante\",\n  \"correo\": \"atacante@example.com\",\n  \"clave\": \"ClaveAtacante1\",\n  \"edad\": 25\n}"
+            }
+          }
+        },
+        {
+          "name": "Login del atacante (guarda token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// guarda el token del login para las demas peticiones",
+                  "if (pm.response.code === 200) { pm.collectionVariables.set('token', pm.response.json().token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{auth}}/api/ecommerce/usuario/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"atacante@example.com\",\n  \"clave\": \"ClaveAtacante1\"\n}"
             }
           }
         }
@@ -206,6 +239,180 @@
               "raw": "{\n  \"tipo\": \"prueba\",\n  \"email\": \"{{miCorreo}}\",\n  \"mensaje\": \"Mensaje que no envio el sistema\",\n  \"canal\": \"EMAIL\"\n}"
             }
           }
+        }
+      ]
+    },
+    {
+      "name": "Verificacion de correcciones (rama security/hardening)",
+      "description": "Con el token del atacante, cada ataque debe ser rechazado.",
+      "item": [
+        {
+          "name": "H-01 leer datos de la victima",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": "{{auth}}/api/ecommerce/usuario/{{victima}}",
+            "description": "Esperado despues de la correccion: 403"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 403', () => pm.expect(pm.response.code).to.eql(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "H-01 cambiar la clave de la victima",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{auth}}/api/ecommerce/usuario/update",
+            "description": "Esperado despues de la correccion: 403",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{victima}}\",\n  \"clave\": \"ClaveDelAtacante1\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 403', () => pm.expect(pm.response.code).to.eql(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "H-02 recargarse saldo",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": "{{auth}}/api/ecommerce/usuario/saldo/recargar/{{atacante}}/1000000",
+            "description": "Esperado despues de la correccion: 403"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 403', () => pm.expect(pm.response.code).to.eql(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "H-03 comprar con el carrito de la victima",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": "{{catalogo}}/api/ecommerce/carrito/comprar/{{victima}}",
+            "description": "Esperado despues de la correccion: 403"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 403', () => pm.expect(pm.response.code).to.eql(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "H-05 notificacion sin token de servicio",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{notif}}/api/ecommerce/notificacion/enviar",
+            "description": "Esperado despues de la correccion: 401",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"prueba\",\n  \"email\": \"{{miCorreo}}\",\n  \"mensaje\": \"x\",\n  \"canal\": \"EMAIL\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 401', () => pm.expect(pm.response.code).to.eql(401));"
+                ]
+              }
+            }
+          ]
         }
       ]
     }
