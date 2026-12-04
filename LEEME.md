@@ -17,8 +17,9 @@ documentacion/   explicacion del codigo y la guia de la actividad
 
 ## Como levantarlo en un PC nuevo
 
-Necesitas JDK 21 y PostgreSQL 18 en `localhost:5432`, con el usuario `postgres`
-y la clave `1234`. Si tu clave es otra, cambiala en los `application.properties` de auth y catalogo.
+Necesitas JDK 21 y PostgreSQL 18 en `localhost:5432`. Las credenciales y secretos se leen de
+variables de entorno (ver `.env.example` y la tabla del README): `DB_USER`, `DB_PASSWORD`,
+`JWT_SECRET` (igual en auth y catalogo) y `SERVICE_TOKEN` (igual en los tres servicios).
 
 **1. Restaurar las bases**
 
@@ -90,6 +91,8 @@ Usa variables, asi que no hay que editar cada peticion:
 ## Orden para probar
 
 1. Usuario -> Registrar usuario (llega SMS y correo de bienvenida)
+   Despues Usuario -> Login: guarda el token y las demas peticiones lo envian solas.
+   Recargar saldo y crear productos piden un usuario ADMIN (se asigna en la base: `update usuarios set rol = 'ADMIN' where correo = '...'`).
 2. Productos -> Crear producto
 3. Saldo -> Recargar saldo
 4. Carrito -> Crear carrito
@@ -114,12 +117,17 @@ stock si la compra falla a mitad de camino. `AuthhApplicationTests` necesita la 
 
 | Codigo | Cuando |
 |---|---|
-| 200 | la peticion se atendio, incluidas las validaciones que el sistema rechaza correctamente (el motivo va en el cuerpo) |
+| 200 | la peticion se atendio (en catalogo y notificacion tambien los rechazos de negocio, con el motivo en el cuerpo) |
+| 400 | auth: validacion de negocio rechazada, `{"error": "..."}` |
+| 401 | falta el token, vencio o la firma no es valida |
+| 403 | el token es valido pero no es del dueno ni de un ADMIN |
 | 404 | el recurso pedido no existe |
+| 409 | auth: el correo ya esta registrado |
+| 429 | demasiados intentos de login |
 | 500 | error no controlado (por ejemplo, Auth apagado al comprar) |
 
 Se maneja con dos excepciones propias en cada microservicio:
-`ValidacionNegocioException` (200) y `NoEncontradoException` (404).
+`ValidacionNegocioException` y `NoEncontradoException`; en auth las traduce `ManejadorErrores`.
 
 ## Como se protege la compra
 
