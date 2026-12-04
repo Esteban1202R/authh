@@ -165,14 +165,15 @@ public class UsuarioUseCase {
         return usuario;
     }
 
-    public String loginUsuario(String correo, String clave) {
+    // devuelve el usuario autenticado; el token lo arma la infraestructura
+    public Usuario loginUsuario(String correo, String clave) {
         Usuario usuario = usuarioGateway.buscarPorCorreo(correo);
 
         if (usuario.getId() == null || !encrypterGateway.checkPass(clave, usuario.getClave())) {
             throw new ValidacionNegocioException("Credenciales incorrectas");
         }
 
-        return "Usuario logueado exitosamente";
+        return usuario;
     }
 
     private void validarEdad(Integer edad) {

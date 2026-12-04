@@ -279,7 +279,7 @@ class UsuarioUseCaseTest {
         when(usuarioGateway.buscarPorCorreo("ana@t.co")).thenReturn(existente("0"));
         when(encrypterGateway.checkPass("clave1234", "hashViejo")).thenReturn(true);
 
-        assertThat(useCase.loginUsuario("ana@t.co", "clave1234")).isEqualTo("Usuario logueado exitosamente");
+        assertThat(useCase.loginUsuario("ana@t.co", "clave1234").getCorreo()).isEqualTo("ana@t.co");
     }
 
     @Test

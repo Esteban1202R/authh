@@ -5,9 +5,11 @@ import com.ecommerce.authh.domain.exception.ValidacionNegocioException;
 import com.ecommerce.authh.domain.model.Usuario;
 import com.ecommerce.authh.domain.usecase.UsuarioUseCase;
 import com.ecommerce.authh.infraestructure.entry_points.dto.LoginRequest;
+import com.ecommerce.authh.infraestructure.entry_points.dto.LoginResponse;
 import com.ecommerce.authh.infraestructure.entry_points.dto.UsuarioRequest;
 import com.ecommerce.authh.infraestructure.entry_points.dto.UsuarioResponse;
 import com.ecommerce.authh.infraestructure.mapper.MapperUsuario;
+import com.ecommerce.authh.infraestructure.security.JwtService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +24,7 @@ public class UsuarioController {
 
     private final UsuarioUseCase usuarioUseCase;
     private final MapperUsuario mapperUsuario;
+    private final JwtService jwtService;
 
     @PostMapping("/save")
     public ResponseEntity<?> saveUsuario(@RequestBody UsuarioRequest peticion){
@@ -73,10 +76,10 @@ public class UsuarioController {
     @PostMapping("/login")
     public ResponseEntity<?> loginUsuario(@RequestBody LoginRequest peticion){
         try{
-            String mensajeRespuesta = usuarioUseCase.loginUsuario(peticion.getCorreo(), peticion.getClave());
-            return new ResponseEntity<>(mensajeRespuesta, HttpStatus.OK);
-        } catch (Exception error){
-            return new ResponseEntity<>("Falló el logueo", HttpStatus.OK);
+            Usuario usuario = usuarioUseCase.loginUsuario(peticion.getCorreo(), peticion.getClave());
+            return ResponseEntity.ok(new LoginResponse(jwtService.generar(usuario), "Bearer", jwtService.getSegundosDeVida()));
+        } catch (ValidacionNegocioException credencialesMalas){
+            return new ResponseEntity<>(credencialesMalas.getMessage(), HttpStatus.UNAUTHORIZED);
         }
     }
 
