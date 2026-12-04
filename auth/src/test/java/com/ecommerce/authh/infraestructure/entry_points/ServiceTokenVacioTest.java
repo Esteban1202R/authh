@@ -3,6 +3,7 @@ package com.ecommerce.authh.infraestructure.entry_points;
 import com.ecommerce.authh.domain.usecase.UsuarioUseCase;
 import com.ecommerce.authh.infraestructure.mapper.MapperUsuario;
 import com.ecommerce.authh.infraestructure.security.JwtService;
+import com.ecommerce.authh.infraestructure.security.LimiteLogin;
 import com.ecommerce.authh.infraestructure.security.Permisos;
 import com.ecommerce.authh.infraestructure.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
@@ -18,7 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 // si SERVICE_TOKEN no esta configurado, un encabezado vacio no puede pasar como servicio
 @WebMvcTest(UsuarioController.class)
-@Import({SecurityConfig.class, JwtService.class, MapperUsuario.class, Permisos.class})
+@Import({SecurityConfig.class, JwtService.class, MapperUsuario.class, Permisos.class, LimiteLogin.class})
 @TestPropertySource(properties = {
         "seguridad.jwt.secret=secreto-de-prueba-con-mas-de-32-caracteres",
         "seguridad.service-token="

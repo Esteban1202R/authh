@@ -4,6 +4,7 @@ import com.ecommerce.authh.domain.model.Usuario;
 import com.ecommerce.authh.domain.usecase.UsuarioUseCase;
 import com.ecommerce.authh.infraestructure.mapper.MapperUsuario;
 import com.ecommerce.authh.infraestructure.security.JwtService;
+import com.ecommerce.authh.infraestructure.security.LimiteLogin;
 import com.ecommerce.authh.infraestructure.security.Permisos;
 import com.ecommerce.authh.infraestructure.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
@@ -28,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 // H-01 (idor) y H-02 (saldo): solo el dueno, un admin o el servicio de catalogo
 @WebMvcTest(UsuarioController.class)
-@Import({SecurityConfig.class, JwtService.class, MapperUsuario.class, Permisos.class})
+@Import({SecurityConfig.class, JwtService.class, MapperUsuario.class, Permisos.class, LimiteLogin.class})
 @TestPropertySource(properties = {
         "seguridad.jwt.secret=secreto-de-prueba-con-mas-de-32-caracteres",
         "seguridad.service-token=token-de-servicio-de-prueba"

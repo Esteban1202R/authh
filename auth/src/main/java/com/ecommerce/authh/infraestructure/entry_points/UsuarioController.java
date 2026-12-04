@@ -10,6 +10,8 @@ import com.ecommerce.authh.infraestructure.entry_points.dto.UsuarioRequest;
 import com.ecommerce.authh.infraestructure.entry_points.dto.UsuarioResponse;
 import com.ecommerce.authh.infraestructure.mapper.MapperUsuario;
 import com.ecommerce.authh.infraestructure.security.JwtService;
+import com.ecommerce.authh.infraestructure.security.LimiteLogin;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -26,6 +28,7 @@ public class UsuarioController {
     private final UsuarioUseCase usuarioUseCase;
     private final MapperUsuario mapperUsuario;
     private final JwtService jwtService;
+    private final LimiteLogin limiteLogin;
 
     @PostMapping("/save")
     public ResponseEntity<?> saveUsuario(@RequestBody UsuarioRequest peticion){
@@ -78,7 +81,12 @@ public class UsuarioController {
 //el requestbody convierte la informacion del Json a objeto la que se trae de postman
 
     @PostMapping("/login")
-    public ResponseEntity<?> loginUsuario(@RequestBody LoginRequest peticion){
+    public ResponseEntity<?> loginUsuario(@RequestBody LoginRequest peticion, HttpServletRequest http){
+        String correo = peticion.getCorreo() == null ? "" : peticion.getCorreo().trim().toLowerCase();
+        if (!limiteLogin.permitir(http.getRemoteAddr() + "|" + correo)) {
+            return new ResponseEntity<>("Demasiados intentos, espera un minuto", HttpStatus.TOO_MANY_REQUESTS);
+        }
+
         try{
             Usuario usuario = usuarioUseCase.loginUsuario(peticion.getCorreo(), peticion.getClave());
             return ResponseEntity.ok(new LoginResponse(jwtService.generar(usuario), "Bearer", jwtService.getSegundosDeVida()));
